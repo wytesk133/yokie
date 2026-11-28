@@ -57,7 +57,9 @@ export interface User {
   name: string;
 }
 
-const userCacheKey = "user";
+const getUserCacheKey = "user";
+const requireUserCacheKey = "requireUser";
+const skipLoginCacheKey = "skipLogin";
 
 export const getCurrentUser = query(async (): Promise<User | null> => {
   "use server";
@@ -67,7 +69,21 @@ export const getCurrentUser = query(async (): Promise<User | null> => {
     id: 1,
     name: "Wyte",
   } as User;
-}, userCacheKey);
+}, getUserCacheKey);
+
+export const requireUser = query(async (): Promise<User> => {
+  "use server";
+  const user = await getCurrentUser();
+  if (!user) return redirect(paths.login);
+  return user;
+}, requireUserCacheKey);
+
+export const maybeSkipLogin = query(async (destination: string): Promise<boolean> => {
+  "use server";
+  const user = await getCurrentUser();
+  if (user) return redirect(destination);
+  return false;
+}, skipLoginCacheKey);
 
 export async function handleLogin(): Promise<void> {
   "use server";
