@@ -6,11 +6,13 @@
     "lint": "oxlint --type-aware --type-check && oxfmt --check"
   },
   "dependencies": {
+    "@remix-run/cookie": "^1.0.3",
     "@solidjs/meta": "^2.0.0",
     "@solidjs/router": "^2.0.1",
     "@solidjs/web": "^2.0.4",
     "filesystem-routing": "^0.5.0",
-    "solid-js": "^2.0.4"
+    "solid-js": "^2.0.4",
+    "valibot": "^1.5.0"
   },
   "devDependencies": {
     "@solidjs/vite-plugin": "^3.0.1",

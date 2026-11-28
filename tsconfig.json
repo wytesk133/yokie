@@ -2,6 +2,7 @@
   "compilerOptions": {
     "jsx": "preserve",
     "jsxImportSource": "@solidjs/web",
-    "strict": true
+    "strict": true,
+    "types": ["vite/client", "filesystem-routing/types"]
   }
 }

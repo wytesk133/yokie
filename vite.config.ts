@@ -3,5 +3,5 @@ import { fileRoutes } from "filesystem-routing/vite";
 import solid from "@solidjs/vite-plugin";
 
 export default defineConfig({
-  plugins: [solid({ start: true, ssr: true }), fileRoutes()],
+  plugins: [solid({ start: true, ssr: true, serverFunctions: true }), fileRoutes()],
 });
