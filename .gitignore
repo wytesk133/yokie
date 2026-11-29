@@ -6,3 +6,6 @@ dist/
 
 # Generated types
 solid-env.d.ts
+
+# Cloudflare deployment
+.wrangler
