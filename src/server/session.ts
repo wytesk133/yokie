@@ -1,12 +1,17 @@
 import { createCookie } from "@remix-run/cookie";
+import { db } from "./database";
 import { env } from "virtual:solid-env/server";
 import { getRequestEvent, redirect, type RequestEvent, type ResponseStub } from "@solidjs/web";
 import { paths } from "../router";
 import { query } from "@solidjs/router";
 
 interface SessionData {
-  userId: number;
+  userUuid: string;
   expiry?: number;
+}
+
+interface UserVisibleInfo {
+  name: string;
 }
 
 const maxAge = 60 * 60 * 24 * 365; // 1 year in seconds
@@ -39,7 +44,8 @@ async function getSession(): Promise<SessionData | null> {
   }
 }
 
-async function setSession(data: SessionData): Promise<void> {
+export async function setSession(data: SessionData): Promise<void> {
+  "use server";
   const expiry = Date.now() + maxAge * 1000;
   const sessionData = { ...data, expiry } as SessionData;
   event().response.headers.append(
@@ -52,44 +58,32 @@ async function clearSession(): Promise<void> {
   event().response.headers.append("set-cookie", await sessionCookie.serialize("", { maxAge: 0 }));
 }
 
-export interface User {
-  id: number;
-  name: string;
-}
-
 const getUserCacheKey = "user";
 const requireUserCacheKey = "requireUser";
 const skipLoginCacheKey = "skipLogin";
 
-export const getCurrentUser = query(async (): Promise<User | null> => {
+export const getCurrentUser = query(async (): Promise<UserVisibleInfo | null> => {
   "use server";
   const session = await getSession();
   if (!session) return null;
-  return {
-    id: 1,
-    name: "Wyte",
-  } as User;
+  const user = await db().query.users.findFirst({
+    where: { uuid: { eq: Uint8Array.fromHex(session.userUuid) } },
+  });
+  if (!user) return null;
+  return { name: user.name };
 }, getUserCacheKey);
 
-export const requireUser = query(async (): Promise<User> => {
+export const requireUser = query(async (): Promise<UserVisibleInfo> => {
   "use server";
   const user = await getCurrentUser();
-  if (!user) return redirect(paths.login);
-  return user;
+  return user ? user : redirect(paths());
 }, requireUserCacheKey);
 
-export const maybeSkipLogin = query(async (destination: string): Promise<boolean> => {
+export const maybeSkipLogin = query(async (): Promise<boolean> => {
   "use server";
   const user = await getCurrentUser();
-  if (user) return redirect(destination);
-  return false;
+  return user ? redirect(paths.home()) : false;
 }, skipLoginCacheKey);
-
-export async function handleLogin(): Promise<void> {
-  "use server";
-  await setSession({ userId: 1 });
-  return redirect(paths());
-}
 
 export async function handleLogout(): Promise<void> {
   "use server";

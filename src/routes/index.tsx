@@ -1,0 +1,145 @@
+import { Show, createMemo, createSignal } from "solid-js";
+import {
+  MAX_USER_NAME_LENGTH,
+  loginChallenge,
+  loginVerify,
+  registerChallenge,
+  registerVerify,
+} from "../server/authentication";
+import { maybeSkipLogin } from "../server/session";
+import { usePageTitle } from "../components/page_title";
+
+function toBase64Url(arrayBuffer: ArrayBuffer): string {
+  return new Uint8Array(arrayBuffer).toBase64({ alphabet: "base64url", omitPadding: true });
+}
+
+export default function WelcomePage() {
+  usePageTitle(() => "Welcome");
+  const shouldSkipLogin = createMemo(() => maybeSkipLogin());
+  const [errorMessage, setErrorMessage] = createSignal("");
+  const [showNameInput, setShowNameInput] = createSignal(false);
+  const [nameInput, setNameInput] = createSignal("");
+  const formError = createMemo(() => {
+    if (nameInput().length === 0) return "";
+    if (nameInput().trim().length === 0) return "Name cannot be empty";
+    if (nameInput().length >= MAX_USER_NAME_LENGTH) return "SIX-SEVEN";
+    const regex = /^[A-Za-z ]+$/;
+    const isValid = regex.test(nameInput());
+    return isValid ? "" : "Name cannot contain invalid characters";
+  });
+
+  async function handleLogin(): Promise<void> {
+    setErrorMessage("");
+
+    const payload = await loginChallenge();
+    const credential = await navigator.credentials.get({
+      publicKey: PublicKeyCredential.parseRequestOptionsFromJSON(payload),
+    });
+    if (
+      !credential ||
+      !(credential instanceof PublicKeyCredential) ||
+      !(credential.response instanceof AuthenticatorAssertionResponse) ||
+      !credential.response.userHandle
+    ) {
+      setErrorMessage("Client failure");
+      return;
+    }
+
+    const success = await loginVerify({
+      credentialId: credential.id,
+      userId: toBase64Url(credential.response.userHandle!),
+      authenticatorData: toBase64Url(credential.response.authenticatorData),
+      clientDataJSON: toBase64Url(credential.response.clientDataJSON),
+      signature: toBase64Url(credential.response.signature),
+    });
+    if (!success) {
+      setErrorMessage("Server failure");
+      return;
+    }
+  }
+
+  async function handleRegister(): Promise<void> {
+    setErrorMessage("");
+
+    const payload = await registerChallenge({ rawUserName: nameInput() });
+    if (!payload) {
+      setErrorMessage("Not allowed");
+      return;
+    }
+
+    const credential = await navigator.credentials.create({
+      publicKey: PublicKeyCredential.parseCreationOptionsFromJSON(payload),
+    });
+    if (
+      !credential ||
+      !(credential instanceof PublicKeyCredential) ||
+      !(credential.response instanceof AuthenticatorAttestationResponse) ||
+      !credential.response.getPublicKey()
+    ) {
+      setErrorMessage("Client failure");
+      return;
+    }
+
+    const success = await registerVerify({
+      challenge: payload.challenge,
+      credentialId: credential.id,
+      userId: payload.user.id,
+      publicKey: toBase64Url(credential.response.getPublicKey()!),
+      publicKeyAlgorithm: credential.response.getPublicKeyAlgorithm(),
+    });
+    if (!success) {
+      setErrorMessage("Server failure");
+      return;
+    }
+  }
+
+  function showRegistrationForm() {
+    setErrorMessage("");
+    setShowNameInput(true);
+    setNameInput("");
+  }
+
+  function dismissRegistrationForm() {
+    setErrorMessage("");
+    setShowNameInput(false);
+    setNameInput("");
+  }
+
+  return (
+    <Show when={shouldSkipLogin() === false}>
+      <Show when={errorMessage().length !== 0}>
+        <p>{errorMessage()}</p>
+      </Show>
+      <Show when={showNameInput() === false}>
+        <p>
+          <button onClick={() => handleLogin()}>Sign in</button>
+        </p>
+        <p>
+          <button onClick={() => showRegistrationForm()}>Register</button>
+        </p>
+      </Show>
+      <Show when={showNameInput()}>
+        <p>
+          <button onClick={() => dismissRegistrationForm()}>Back</button>
+        </p>
+        <p>What's your name?</p>
+        <p>
+          <input
+            type="text"
+            maxlength={MAX_USER_NAME_LENGTH}
+            onInput={(e) => setNameInput(e.currentTarget.value)}
+          />
+        </p>
+        <p>{formError()}</p>
+        <p>
+          <button
+            disabled={nameInput().length === 0 || formError().length !== 0}
+            onClick={() => handleRegister()}
+          >
+            Register with Passkey
+          </button>
+        </p>
+      </Show>
+    </Show>
+  );
+}

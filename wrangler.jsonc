@@ -1,0 +1,20 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "yokie",
+  "pages_build_output_dir": "./dist/cloudflare-pages",
+  "compatibility_date": "2026-11-24",
+  "compatibility_flags": ["nodejs_compat"],
+  "vars": {
+    "ADMIN_REGISTRATION": "true",
+    "WEBAUTHN_RP_NAME": "Yokie",
+    "WEBAUTHN_RP_ID": "yokie.pages.dev",
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "yokie-db",
+      "database_id": "e6bdd498-9cf2-4cb5-a56d-699d8065abfe",
+      "migrations_dir": "src/database/migrations",
+    },
+  ],
+}

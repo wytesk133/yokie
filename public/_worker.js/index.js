@@ -7,6 +7,6 @@ export default {
       if (assetResponse.status !== 404) return assetResponse;
     }
 
-    return handleRequest(request);
+    return handleRequest(request, { event: { locals: { db: env.DB } } });
   },
 };

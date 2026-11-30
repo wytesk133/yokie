@@ -4,5 +4,6 @@ import solid from "@solidjs/vite-plugin";
 
 export default defineConfig({
   plugins: [solid({ start: true, ssr: true, serverFunctions: true }), fileRoutes()],
+  // Required for Cloudflare deployment
   ssr: { noExternal: true },
 });

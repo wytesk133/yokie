@@ -3,6 +3,6 @@
     "jsx": "preserve",
     "jsxImportSource": "@solidjs/web",
     "strict": true,
-    "types": ["vite/client", "filesystem-routing/types"]
+    "types": ["vite/client", "filesystem-routing/types", "@cloudflare/workers-types"]
   }
 }
