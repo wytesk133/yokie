@@ -1,5 +1,5 @@
 import { Loading } from "solid-js";
-import { NavigationBar } from "./components/navigation_bar";
+import { TopBar } from "./components/top_bar";
 import { Router } from "./router";
 
 import "./App.css";
@@ -9,7 +9,9 @@ export default function App() {
     <Router>
       {(props) => (
         <Loading fallback={<main>Loading…</main>}>
-          <NavigationBar />
+          <header>
+            <TopBar />
+          </header>
           {props.children}
         </Loading>
       )}

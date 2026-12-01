@@ -1,3 +1,4 @@
+import { Modal } from "../components/modal";
 import { Show, createMemo, createSignal } from "solid-js";
 import {
   MAX_USER_NAME_LENGTH,
@@ -6,7 +7,7 @@ import {
   registerChallenge,
   registerVerify,
 } from "../server/authentication";
-import { maybeSkipLogin } from "../server/session";
+import { maybeSkipLogin } from "../server/client_session";
 import { usePageTitle } from "../components/page_title";
 
 function toBase64Url(arrayBuffer: ArrayBuffer): string {
@@ -17,7 +18,7 @@ export default function WelcomePage() {
   usePageTitle(() => "Welcome");
   const shouldSkipLogin = createMemo(() => maybeSkipLogin());
   const [errorMessage, setErrorMessage] = createSignal("");
-  const [showNameInput, setShowNameInput] = createSignal(false);
+  const [isModalOpen, setIsModalOpen] = createSignal(false);
   const [nameInput, setNameInput] = createSignal("");
   const formError = createMemo(() => {
     if (nameInput().length === 0) return "";
@@ -52,7 +53,7 @@ export default function WelcomePage() {
       clientDataJSON: toBase64Url(credential.response.clientDataJSON),
       signature: toBase64Url(credential.response.signature),
     });
-    if (!success) {
+    if (success === false) {
       setErrorMessage("Server failure");
       return;
     }
@@ -87,7 +88,7 @@ export default function WelcomePage() {
       publicKey: toBase64Url(credential.response.getPublicKey()!),
       publicKeyAlgorithm: credential.response.getPublicKeyAlgorithm(),
     });
-    if (!success) {
+    if (success === false) {
       setErrorMessage("Server failure");
       return;
     }
@@ -95,33 +96,34 @@ export default function WelcomePage() {
 
   function showRegistrationForm() {
     setErrorMessage("");
-    setShowNameInput(true);
+    setIsModalOpen(true);
     setNameInput("");
   }
 
   function dismissRegistrationForm() {
     setErrorMessage("");
-    setShowNameInput(false);
+    setIsModalOpen(false);
     setNameInput("");
   }
 
   return (
     <Show when={shouldSkipLogin() === false}>
-      <Show when={errorMessage().length !== 0}>
+      <Show when={errorMessage().length !== 0 && !isModalOpen()}>
         <p>{errorMessage()}</p>
       </Show>
-      <Show when={showNameInput() === false}>
+      <p>
+        <button onClick={() => handleLogin()}>Sign in</button>
+      </p>
+      <p>
+        <button onClick={() => showRegistrationForm()}>Register</button>
+      </p>
+      <Modal open={isModalOpen()}>
         <p>
-          <button onClick={() => handleLogin()}>Sign in</button>
+          <button onClick={() => dismissRegistrationForm()}>Close</button>
         </p>
-        <p>
-          <button onClick={() => showRegistrationForm()}>Register</button>
-        </p>
-      </Show>
-      <Show when={showNameInput()}>
-        <p>
-          <button onClick={() => dismissRegistrationForm()}>Back</button>
-        </p>
+        <Show when={errorMessage().length !== 0}>
+          <p>{errorMessage()}</p>
+        </Show>
         <p>What's your name?</p>
         <p>
           <input
@@ -139,7 +141,7 @@ export default function WelcomePage() {
             Register with Passkey
           </button>
         </p>
-      </Show>
+      </Modal>
     </Show>
   );
 }

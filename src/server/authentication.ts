@@ -105,8 +105,6 @@ export async function registerChallenge({
 }: RegisterChallengePayload): Promise<PublicKeyCredentialCreationOptionsJSON | null> {
   "use server";
 
-  if (!env.ADMIN_REGISTRATION) return null;
-
   const challenge = new Uint8Array(16);
   crypto.getRandomValues(challenge);
   const userId = new Uint8Array(16);
@@ -144,7 +142,6 @@ function isSupportedPublicKeyAlgorithm(alg: number) {
 export async function registerVerify(payload: RegisterVerifyPayload): Promise<boolean> {
   "use server";
 
-  if (!env.ADMIN_REGISTRATION) return false;
   if (!isSupportedPublicKeyAlgorithm(payload.publicKeyAlgorithm)) return false;
 
   const challenge = fromBase64Url(payload.challenge);
