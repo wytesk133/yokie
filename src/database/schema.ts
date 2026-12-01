@@ -2,13 +2,14 @@ import { blob, integer, primaryKey, snakeCase, text } from "drizzle-orm/sqlite-c
 import { sql } from "drizzle-orm";
 
 export const users = snakeCase.table("users", {
-  uuid: blob({ mode: "buffer" }).$type<Uint8Array>().primaryKey().notNull(),
+  id: integer().primaryKey({ autoIncrement: true }).notNull(),
+  uuid: blob({ mode: "buffer" }).$type<Uint8Array>().notNull().unique(),
   name: text().notNull(),
   isAdmin: integer({ mode: "boolean" }).notNull().default(false),
-  createdAt: integer({ mode: "timestamp_ms" })
+  createdAt: integer()
     .notNull()
     .default(sql`(CAST(unixepoch('now', 'subsec') * 1000 AS INTEGER))`),
-  updatedAt: integer({ mode: "timestamp_ms" })
+  updatedAt: integer()
     .notNull()
     .$onUpdate(() => sql`(CAST(unixepoch('now', 'subsec') * 1000 AS INTEGER))`),
 });
@@ -23,7 +24,7 @@ export const userCredentials = snakeCase.table(
     credentialId: blob({ mode: "buffer" }).$type<Uint8Array>().notNull(),
     type: text({ enum: ["es256"] }).notNull(),
     payload: blob({ mode: "buffer" }).$type<Uint8Array>().notNull(),
-    createdAt: integer({ mode: "timestamp_ms" })
+    createdAt: integer()
       .notNull()
       .default(sql`(CAST(unixepoch('now', 'subsec') * 1000 AS INTEGER))`),
   },
@@ -32,10 +33,8 @@ export const userCredentials = snakeCase.table(
 
 export const userAuthChallenges = snakeCase.table("user_auth_challenges", {
   challenge: blob({ mode: "buffer" }).$type<Uint8Array>().primaryKey().notNull(),
-  userId: blob({ mode: "buffer" })
-    .$type<Uint8Array>()
-    .references(() => users.uuid, { onDelete: "cascade" }),
-  createdAt: integer({ mode: "timestamp_ms" })
+  userUuid: blob({ mode: "buffer" }).$type<Uint8Array>(),
+  createdAt: integer()
     .notNull()
     .default(sql`(CAST(unixepoch('now', 'subsec') * 1000 AS INTEGER))`),
 });

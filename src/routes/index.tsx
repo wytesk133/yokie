@@ -33,6 +33,11 @@ export default function WelcomePage() {
     setErrorMessage("");
 
     const payload = await loginChallenge();
+    if (!payload) {
+      setErrorMessage("Server failure");
+      return;
+    }
+
     const credential = await navigator.credentials.get({
       publicKey: PublicKeyCredential.parseRequestOptionsFromJSON(payload),
     });
@@ -46,15 +51,15 @@ export default function WelcomePage() {
       return;
     }
 
-    const success = await loginVerify({
+    const errorCode = await loginVerify({
       credentialId: credential.id,
       userId: toBase64Url(credential.response.userHandle!),
       authenticatorData: toBase64Url(credential.response.authenticatorData),
       clientDataJSON: toBase64Url(credential.response.clientDataJSON),
       signature: toBase64Url(credential.response.signature),
     });
-    if (success === false) {
-      setErrorMessage("Server failure");
+    if (typeof errorCode === "number") {
+      setErrorMessage(`Server failure ${errorCode}`);
       return;
     }
   }
@@ -64,7 +69,7 @@ export default function WelcomePage() {
 
     const payload = await registerChallenge({ rawUserName: nameInput() });
     if (!payload) {
-      setErrorMessage("Not allowed");
+      setErrorMessage("Server failure");
       return;
     }
 
@@ -81,29 +86,30 @@ export default function WelcomePage() {
       return;
     }
 
-    const success = await registerVerify({
+    const errorCode = await registerVerify({
       challenge: payload.challenge,
+      rawUserName: nameInput(),
       credentialId: credential.id,
       userId: payload.user.id,
       publicKey: toBase64Url(credential.response.getPublicKey()!),
       publicKeyAlgorithm: credential.response.getPublicKeyAlgorithm(),
     });
-    if (success === false) {
-      setErrorMessage("Server failure");
+    if (typeof errorCode === "number") {
+      setErrorMessage(`Server failure ${errorCode}`);
       return;
     }
   }
 
   function showRegistrationForm() {
     setErrorMessage("");
-    setIsModalOpen(true);
     setNameInput("");
+    setIsModalOpen(true);
   }
 
   function dismissRegistrationForm() {
     setErrorMessage("");
-    setIsModalOpen(false);
     setNameInput("");
+    setIsModalOpen(false);
   }
 
   return (
@@ -128,7 +134,9 @@ export default function WelcomePage() {
         <p>
           <input
             type="text"
+            autocomplete="off"
             maxlength={MAX_USER_NAME_LENGTH}
+            value={nameInput()}
             onInput={(e) => setNameInput(e.currentTarget.value)}
           />
         </p>

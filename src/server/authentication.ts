@@ -5,7 +5,7 @@ import { db } from "./database";
 import { env } from "virtual:solid-env/server";
 import { paths } from "../router";
 import { redirect } from "@solidjs/web";
-import { setSession } from "./session";
+import { setSession } from "./cookie";
 import { users, userAuthChallenges, userCredentials } from "../database/schema";
 import * as v from "valibot";
 
@@ -22,6 +22,14 @@ async function sha256(payload: Uint8Array): Promise<Uint8Array> {
 }
 
 export const MAX_USER_NAME_LENGTH = 67;
+
+const UserNameSchema = v.pipe(
+  v.string(),
+  v.trim(),
+  v.nonEmpty(),
+  v.maxLength(MAX_USER_NAME_LENGTH),
+  v.regex(/^[A-Za-z ]+$/),
+);
 
 interface ClientDataJson {
   challenge: string;
@@ -43,43 +51,53 @@ interface RegisterChallengePayload {
 
 interface RegisterVerifyPayload {
   challenge: string;
+  rawUserName: string;
   credentialId: string;
   userId: string;
   publicKey: string;
   publicKeyAlgorithm: number;
 }
 
-export async function loginChallenge(): Promise<PublicKeyCredentialRequestOptionsJSON> {
+export async function loginChallenge(): Promise<PublicKeyCredentialRequestOptionsJSON | null> {
   "use server";
-  const challenge = new Uint8Array(16);
-  crypto.getRandomValues(challenge);
-  await db().insert(userAuthChallenges).values({ challenge });
-  return {
-    challenge: toBase64Url(challenge),
-    rpId: env.WEBAUTHN_RP_ID,
-  };
+  try {
+    const challenge = new Uint8Array(16);
+    crypto.getRandomValues(challenge);
+    await db().insert(userAuthChallenges).values({ challenge });
+
+    return {
+      challenge: toBase64Url(challenge),
+      rpId: env.WEBAUTHN_RP_ID,
+    };
+  } catch (err) {
+    console.log(err);
+    return null;
+  }
 }
 
-export async function loginVerify(payload: LoginVerifyPayload): Promise<boolean> {
+export async function loginVerify(payload: LoginVerifyPayload): Promise<number> {
   "use server";
 
   const rawClientData = fromBase64Url(payload.clientDataJSON);
   const clientData = JSON.parse(new TextDecoder().decode(rawClientData)) as ClientDataJson;
-  if (clientData.type !== "webauthn.get") return false;
-  if (new URL(clientData.origin).hostname !== env.WEBAUTHN_RP_ID) return false;
-  const challenge = fromBase64Url(clientData.challenge);
 
-  const authChallenge = await db().query.userAuthChallenges.findFirst({
-    where: { challenge: { eq: challenge } },
-  });
-  if (!authChallenge) return false;
-  await db().delete(userAuthChallenges).where(eq(userAuthChallenges.challenge, challenge));
+  const deleted = await db()
+    .delete(userAuthChallenges)
+    .where(eq(userAuthChallenges.challenge, fromBase64Url(clientData.challenge)))
+    .returning();
+  if (deleted.length !== 1) return 1;
+
+  if (clientData.type !== "webauthn.get") return 2;
+  if (new URL(clientData.origin).hostname !== env.WEBAUTHN_RP_ID) return 3;
 
   const userId = fromBase64Url(payload.userId);
   const credential = await db().query.userCredentials.findFirst({
-    where: { userId: { eq: userId }, credentialId: { eq: fromBase64Url(payload.credentialId) } },
+    where: {
+      userId: { eq: userId },
+      credentialId: { eq: fromBase64Url(payload.credentialId) },
+    },
   });
-  if (!credential) return false;
+  if (!credential) return 4;
 
   const key = createPublicKey({ key: credential.payload, format: "der", type: "spki" });
   const authenticatorData = fromBase64Url(payload.authenticatorData);
@@ -94,68 +112,67 @@ export async function loginVerify(payload: LoginVerifyPayload): Promise<boolean>
       fromBase64Url(payload.signature),
     )
   ) {
-    await setSession({ userUuid: userId.toHex() });
+    const user = await db().query.users.findFirst({ where: { uuid: { eq: userId } } });
+    if (!user) return 5;
+    await setSession({ userId: user.id });
     return redirect(paths.home());
   }
-  return false;
+  return 6;
 }
 
 export async function registerChallenge({
   rawUserName,
 }: RegisterChallengePayload): Promise<PublicKeyCredentialCreationOptionsJSON | null> {
   "use server";
+  try {
+    const sanitizedUserName = v.parse(UserNameSchema, rawUserName);
 
-  const challenge = new Uint8Array(16);
-  crypto.getRandomValues(challenge);
-  const userId = new Uint8Array(16);
-  crypto.getRandomValues(userId);
+    const challenge = new Uint8Array(16);
+    crypto.getRandomValues(challenge);
+    const userUuid = new Uint8Array(16);
+    crypto.getRandomValues(userUuid);
+    await db().insert(userAuthChallenges).values({ challenge, userUuid });
 
-  const sanitizedUserName = v.parse(
-    v.pipe(
-      v.string(),
-      v.trim(),
-      v.nonEmpty(),
-      v.maxLength(MAX_USER_NAME_LENGTH),
-      v.regex(/^[A-Za-z ]+$/),
-    ),
-    rawUserName,
-  );
-
-  await db()
-    .insert(users)
-    .values({ uuid: userId, name: sanitizedUserName, isAdmin: env.ADMIN_REGISTRATION });
-  await db().insert(userAuthChallenges).values({ challenge, userId });
-
-  return {
-    authenticatorSelection: { residentKey: "required" },
-    challenge: toBase64Url(challenge),
-    pubKeyCredParams: [{ type: "public-key", alg: -7 }],
-    rp: { id: env.WEBAUTHN_RP_ID, name: env.WEBAUTHN_RP_NAME },
-    user: { id: toBase64Url(userId), name: sanitizedUserName, displayName: sanitizedUserName },
-  };
+    return {
+      authenticatorSelection: { residentKey: "required" },
+      challenge: toBase64Url(challenge),
+      pubKeyCredParams: [{ type: "public-key", alg: -7 }],
+      rp: { id: env.WEBAUTHN_RP_ID, name: env.WEBAUTHN_RP_NAME },
+      user: { id: toBase64Url(userUuid), name: sanitizedUserName, displayName: sanitizedUserName },
+    };
+  } catch (err) {
+    console.log(err);
+    return null;
+  }
 }
 
 function isSupportedPublicKeyAlgorithm(alg: number) {
   return alg === -7; // ES256
 }
 
-export async function registerVerify(payload: RegisterVerifyPayload): Promise<boolean> {
+export async function registerVerify(payload: RegisterVerifyPayload): Promise<number> {
   "use server";
-
-  if (!isSupportedPublicKeyAlgorithm(payload.publicKeyAlgorithm)) return false;
-
-  const challenge = fromBase64Url(payload.challenge);
   const userId = fromBase64Url(payload.userId);
-  const authChallenge = await db().query.userAuthChallenges.findFirst({
-    where: {
-      challenge: { eq: challenge },
-      userId: { eq: userId },
-    },
-  });
-  if (!authChallenge) return false;
-  await db()
+  const deleted = await db()
     .delete(userAuthChallenges)
-    .where(and(eq(userAuthChallenges.challenge, challenge), eq(userAuthChallenges.userId, userId)));
+    .where(
+      and(
+        eq(userAuthChallenges.challenge, fromBase64Url(payload.challenge)),
+        eq(userAuthChallenges.userUuid, userId),
+      ),
+    )
+    .returning();
+  if (deleted.length !== 1) return 1;
+
+  if (!isSupportedPublicKeyAlgorithm(payload.publicKeyAlgorithm)) return 2;
+
+  const sanitizedUserName = v.parse(UserNameSchema, payload.rawUserName);
+
+  const result = await db()
+    .insert(users)
+    .values({ uuid: userId, name: sanitizedUserName, isAdmin: env.ADMIN_REGISTRATION })
+    .returning();
+  if (result.length !== 1) return 3;
 
   await db()
     .insert(userCredentials)
@@ -166,6 +183,6 @@ export async function registerVerify(payload: RegisterVerifyPayload): Promise<bo
       payload: fromBase64Url(payload.publicKey),
     });
 
-  await setSession({ userUuid: userId.toHex() });
+  await setSession({ userId: result[0].id });
   return redirect(paths.home());
 }

@@ -1,4 +1,4 @@
-import { clearSession, getSession } from "./session";
+import { clearSession, getCurrentUserId } from "./cookie";
 import { db } from "./database";
 import { redirect } from "@solidjs/web";
 import { paths } from "../router";
@@ -8,16 +8,17 @@ interface UserVisibleInfo {
   name: string;
 }
 
-const getUserCacheKey = "user";
+const getUserCacheKey = "getUser";
 const requireUserCacheKey = "requireUser";
 const skipLoginCacheKey = "skipLogin";
 
 export const getCurrentUser = query(async (): Promise<UserVisibleInfo | null> => {
   "use server";
-  const session = await getSession();
-  if (!session) return null;
+  const userId = await getCurrentUserId();
+  if (!userId) return null;
   const user = await db().query.users.findFirst({
-    where: { uuid: { eq: Uint8Array.fromHex(session.userUuid) } },
+    columns: { name: true },
+    where: { id: { eq: userId } },
   });
   if (!user) return null;
   return { name: user.name };

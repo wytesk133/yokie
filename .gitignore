@@ -9,6 +9,7 @@ solid-env.d.ts
 
 # Local database
 data/
+drizzle/
 
 # Cloudflare deployment
 .wrangler
