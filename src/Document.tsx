@@ -10,6 +10,16 @@ export default function Document(props: ParentProps) {
         <Title>{env.VITE_APP_NAME}</Title>
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <script
+          textContent={`
+            (function () {
+              const theme = localStorage.getItem("theme");
+              if (theme === "light" || theme === "dark") {
+                document.documentElement.setAttribute("data-theme", theme);
+              }
+            })();
+        `}
+        />
         <HydrationScript />
       </head>
       <body>{props.children}</body>

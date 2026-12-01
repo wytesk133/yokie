@@ -1,7 +1,16 @@
 :root {
   color-scheme: light dark;
 }
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
 body {
   color: light-dark(#333b3c, #efefec);
   background-color: light-dark(#efedea, #223a2c);
+  transition:
+    background-color 0.25s ease,
+    color 0.25s ease;
 }
