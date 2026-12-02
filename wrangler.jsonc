@@ -5,7 +5,7 @@
   "compatibility_date": "2026-11-24",
   "compatibility_flags": ["nodejs_compat"],
   "vars": {
-    "ADMIN_REGISTRATION": "true",
+    "ADMIN_REGISTRATION": "false",
     "WEBAUTHN_RP_NAME": "Yokie",
     "WEBAUTHN_RP_ID": "yokie.pages.dev",
   },
