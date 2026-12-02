@@ -1,5 +1,11 @@
 :root {
   color-scheme: light dark;
+  --heading-font-family: "Kanit", Helvetica, Arial, sans-serif;
+  --body-font-family: "Sarabun", Georgia, serif;
+  --brown-150: color-mix(in oklch, #fff 70%, oklch(60% 0.12 54));
+  --teal-500: oklch(68% 0.22 190);
+  --teal-975: color-mix(in oklch, #000 76%, var(--teal-500));
+  --bg-color: light-dark(var(--brown-150), var(--teal-975));
 }
 :root[data-theme="light"] {
   color-scheme: light;
@@ -8,9 +14,18 @@
   color-scheme: dark;
 }
 body {
+  font-family: var(--body-font-family);
+  background-color: var(--bg-color);
   color: light-dark(#333b3c, #efefec);
-  background-color: light-dark(#efedea, #223a2c);
   transition:
     background-color 0.25s ease,
     color 0.25s ease;
+}
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-family: var(--heading-font-family);
 }

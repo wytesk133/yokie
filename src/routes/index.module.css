@@ -1,0 +1,22 @@
+.video-light {
+  display: block;
+}
+.video-dark {
+  display: none;
+}
+
+:root[data-theme="dark"] .video-light {
+  display: none;
+}
+:root[data-theme="dark"] .video-dark {
+  display: block;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) .video-light {
+    display: none;
+  }
+  :root:not([data-theme]) .video-dark {
+    display: block;
+  }
+}

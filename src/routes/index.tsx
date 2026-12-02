@@ -9,6 +9,9 @@ import {
 } from "../server/authentication";
 import { maybeSkipLogin } from "../server/client_session";
 import { usePageTitle } from "../components/page_title";
+import { videoDark, videoLight } from "./index.module.css";
+import welcomeVideoLight from "../assets/welcome-light.mp4";
+import welcomeVideoDark from "../assets/welcome-dark.mp4";
 
 function toBase64Url(arrayBuffer: ArrayBuffer): string {
   return new Uint8Array(arrayBuffer).toBase64({ alphabet: "base64url", omitPadding: true });
@@ -114,6 +117,26 @@ export default function WelcomePage() {
 
   return (
     <Show when={shouldSkipLogin() === false}>
+      <div>
+        <video
+          class={videoLight}
+          src={welcomeVideoLight}
+          autoplay
+          muted
+          loop
+          playsinline
+          tabindex="-1"
+        />
+        <video
+          class={videoDark}
+          src={welcomeVideoDark}
+          autoplay
+          muted
+          loop
+          playsinline
+          tabindex="-1"
+        />
+      </div>
       <Show when={errorMessage().length !== 0 && !isModalOpen()}>
         <p>{errorMessage()}</p>
       </Show>

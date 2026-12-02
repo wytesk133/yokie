@@ -4,5 +4,14 @@
     "jsxImportSource": "@solidjs/web",
     "strict": true,
     "types": ["vite/client", "filesystem-routing/types", "@cloudflare/workers-types"]
-  }
+  },
+  "contentMappers": [
+    {
+      "package": "css-modules-content-mapper",
+      "extensions": [".module.css"],
+      "options": {
+        "localsConvention": "camelCaseOnly"
+      }
+    }
+  ]
 }
