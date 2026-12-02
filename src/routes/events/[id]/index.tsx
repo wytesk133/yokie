@@ -16,7 +16,7 @@ export default function EventPage(props: RouteProps<typeof route>) {
   return (
     <div>
       <h1>Event {props.params.id}</h1>
-      <a href={paths.events(props.params.id).edit()}>Edit</a>
+      <a href={paths.events(Number(props.params.id)).edit()}>Edit</a>
       <button onClick={() => setIsModalOpen(true)}>Pay</button>
       <Modal open={isModalOpen()}>
         <p>Make payment</p>

@@ -12,5 +12,6 @@ export default {
   },
   client: {
     VITE_APP_NAME: v.optional(v.pipe(v.string(), v.minLength(1)), "Yokie"),
+    VITE_TIME_ZONE: v.optional(v.pipe(v.string(), v.nonEmpty()), "Asia/Singapore"),
   },
 };

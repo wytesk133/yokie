@@ -8,7 +8,7 @@ export default function ManageEventsPage() {
     <div>
       <h1>Your Events</h1>
       <p>
-        <a href={paths.events(1)}>Event 1</a>
+        <a href={paths.events(1)()}>Event 1</a>
       </p>
       <p>
         <a href={paths.events(1).attendees()}>(Attendee details)</a>

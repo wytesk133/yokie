@@ -6,6 +6,7 @@ dist/
 
 # Generated types
 solid-env.d.ts
+file-routes.d.ts
 
 # Local database
 data/
